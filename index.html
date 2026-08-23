@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SETU AI Internship Portal</title>
+  <!-- Load Supabase Library from CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { font-family: Arial, sans-serif; background-color: #0f172a; color: #f1f5f9; padding: 20px; }
+    .card { background: #1e293b; padding: 20px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #334155; }
+    input, textarea { width: 100%; padding: 10px; margin: 8px 0; background: #0f172a; color: #fff; border: 1px solid #334155; border-radius: 4px; }
+    button { background: #38bdf8; color: #0f172a; padding: 10px 16px; font-weight: bold; border: none; border-radius: 4px; cursor: pointer; }
+    button:disabled { background: #64748b; cursor: not-allowed; }
+    .applied-btn { background: #2dd4bf; color: #0f172a; }
+  </style>
+</head>
+<body>
+
+  <h1>SETU AI Talent Portal</h1>
+
+  <!-- 1. STUDENT PROFILE FORM -->
+  <div class="card">
+    <h2>1. Job Seeker Profile</h2>
+    <input type="text" id="studentName" placeholder="Full Name" />
+    <input type="text" id="studentEdu" placeholder="Education (e.g. B.Tech CSE)" />
+    <textarea id="rawBio" placeholder="Paste Resume text or bio..."></textarea>
+    <button onclick="saveProfile()">Confirm & Save Profile</button>
+  </div>
+
+  <!-- 2. MATCHED INTERNSHIPS FEED -->
+  <div class="card">
+    <h2>2. Matched Internships</h2>
+    <button onclick="fetchInternships()">Load Internships</button>
+    <div id="jobListings" style="margin-top: 15px;"></div>
+  </div>
+
+  <script>
+    // --- STEP 3: REPLACE THESE WITH YOUR SUPABASE CREDENTIALS ---
+    const SUPABASE_URL = 'https://mkudlehfygsgfpwmodlo.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_Je7hkmg1SS6j8YGEKAUQTw_Ay49Xa_W';
+    
+    // Initialize Supabase Client
+    const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let currentStudentId = null;
+
+    // FUNCTION A: SAVE STUDENT PROFILE TO DATABASE
+    async function saveProfile() {
+      const name = document.getElementById('studentName').value;
+      const education = document.getElementById('studentEdu').value;
+      const linkedin_raw_text = document.getElementById('rawBio').value;
+
+      if (!name) return alert('Please enter your name');
+
+      // Insert into 'students' table
+      const { data, error } = await supabase
+        .from('students')
+        .insert([{ name, education, linkedin_raw_text }])
+        .select();
+
+      if (error) {
+        alert('Error saving profile: ' + error.message);
+      } else {
+        currentStudentId = data[0].id;
+        alert('Profile saved successfully! Student ID: ' + currentStudentId);
+      }
+    }
+
+    // FUNCTION B: FETCH INTERNSHIPS FROM DATABASE
+    async function fetchInternships() {
+      const { data: internships, error } = await supabase
+        .from('internships')
+        .select('*');
+
+      if (error) return alert('Error fetching jobs: ' + error.message);
+
+      const container = document.getElementById('jobListings');
+      container.innerHTML = '';
+
+      internships.forEach(job => {
+        container.innerHTML += `
+          <div style="border-bottom: 1px solid #334155; padding: 10px 0;">
+            <h3>${job.title} - <small>${job.company}</small></h3>
+            <p>Location: ${job.location}</p>
+            <p>${job.description}</p>
+            <button id="btn-${job.id}" onclick="applyForJob('${job.id}')">Apply Now</button>
+          </div>
+        `;
+      });
+    }
+
+    // FUNCTION C: APPLY FOR INTERNSHIP
+    async function applyForJob(internshipId) {
+      if (!currentStudentId) return alert('Please save your profile first!');
+
+      // Insert into 'applications' table
+      const { error } = await supabase
+        .from('applications')
+        .insert([{ student_id: currentStudentId, internship_id: internshipId, status: 'applied' }]);
+
+      if (error) {
+        alert('Application failed: ' + error.message);
+      } else {
+        const btn = document.getElementById(`btn-${internshipId}`);
+        btn.innerText = 'Applied ✅';
+        btn.classList.add('applied-btn');
+        btn.disabled = true;
+        alert('Application submitted successfully!');
+      }
+    }
+  </script>
+</body>
+</html>
