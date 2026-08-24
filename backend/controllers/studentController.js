@@ -26,7 +26,22 @@ async function createStudent(req, res, next) {
     next(err);
   }
 }
+// GET /api/students
+async function getStudents(req, res, next) {
+  try {
+    const { data, error: fetchError } = await supabase
+      .from('students')
+      .select('*');
 
+    if (fetchError) {
+      return error(res, fetchError.message, 500);
+    }
+
+    return success(res, data);
+  } catch (err) {
+    next(err);
+  }
+}
 // GET /api/students/:id
 async function getStudent(req, res, next) {
   try {
@@ -210,6 +225,7 @@ async function updateStudentProject(req, res, next) {
 
 module.exports = {
   createStudent,
+  getStudents,
   getStudent,
   updateStudent,
   getStudentSkills,
